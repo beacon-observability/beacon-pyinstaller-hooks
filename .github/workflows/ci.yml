@@ -1,0 +1,62 @@
+name: Compatibility
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.suite }} / PyInstaller ${{ matrix.pyi }} / ${{ matrix.artifact }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {suite: otel, pyi: "5.13.2", packaging: "22.0", artifact: whl}
+          - {suite: otel, pyi: "6.17.0", packaging: "26.4", artifact: tar.gz}
+          - {suite: beacon, pyi: "5.13.2", packaging: "26.4", artifact: tar.gz}
+          - {suite: beacon, pyi: "6.17.0", packaging: "26.4", artifact: whl}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.9.17"
+          enable-cache: false
+      - name: Prepare the application build environment
+        run: |
+          uv venv --python 3.11.8
+          uv pip install "pyinstaller==${{ matrix.pyi }}" "packaging==${{ matrix.packaging }}" \
+            -r "tests/requirements-${{ matrix.suite }}.txt"
+          test "$(.venv/bin/pyinstaller --version)" = "${{ matrix.pyi }}"
+          sha256sum .venv/bin/pyinstaller > "$RUNNER_TEMP/pyinstaller.sha256"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Build and install the selected artifact
+        run: |
+          uv build --python .venv/bin/python
+          sha256sum dist/*.whl dist/*.tar.gz
+          uv pip install dist/*.${{ matrix.artifact }}
+          uv pip check
+          sha256sum --check "$RUNNER_TEMP/pyinstaller.sha256"
+          test "$(pyinstaller --version)" = "${{ matrix.pyi }}"
+          python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Compare native, enabled and disabled builds
+        run: python tests/test_native_compatibility.py --report validation/native-compatibility.json
+      - name: Verify OpenTelemetry, existing hooks and spawn workers
+        if: matrix.suite == 'otel'
+        run: |
+          python tests/device/verify.py
+          python tests/test_integration.py
+          python tests/test_multiprocessing.py
+      - name: Verify Beacon traces and profiles from the same executables
+        if: matrix.suite == 'beacon'
+        run: |
+          python tests/beacon/verify_trace.py
+          python tests/beacon/verify_profiles.py

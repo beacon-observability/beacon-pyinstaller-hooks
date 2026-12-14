@@ -1,0 +1,7 @@
+-r requirements-build.txt
+Flask==2.3.2
+Werkzeug==2.3.8
+requests==2.32.5
+waitress==3.0.2
+# Use the project's existing PyInstaller installation.
+beacon-otel[flask,requests,profiling]==1.5.0

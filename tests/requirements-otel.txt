@@ -1,0 +1,10 @@
+-r requirements-build.txt
+Flask==2.3.2
+Werkzeug==2.3.8
+requests==2.32.5
+waitress==3.0.2
+opentelemetry-distro==0.66b1
+opentelemetry-exporter-otlp-proto-http==1.45.1
+opentelemetry-instrumentation-flask==0.66b1
+opentelemetry-instrumentation-requests==0.66b1
+# Use the project's existing PyInstaller installation.

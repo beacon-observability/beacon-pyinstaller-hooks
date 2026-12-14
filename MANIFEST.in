@@ -1,0 +1,6 @@
+include LICENSE README.md README.zh-CN.md CONTRIBUTING.md CHANGELOG.md
+recursive-include docs *.md
+recursive-include tests *.py requirements-*.txt
+prune tests/device/build
+prune tests/device/dist
+prune tests/device/results
