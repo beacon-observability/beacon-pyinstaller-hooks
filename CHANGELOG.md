@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0
+
 - Added opt-in PyInstaller hooks for Beacon and OpenTelemetry Python
   auto-instrumentation. Existing applications can use their own PyInstaller
   command or spec file without changing business code.

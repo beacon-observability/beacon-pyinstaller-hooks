@@ -21,9 +21,9 @@ the extension, PyInstaller and the instrumentation distribution.
 
 ## Reproduce and test
 
-The current development build, `0.1.0.dev0`, has not been published to PyPI.
-See the [validation record](docs/validation.md) for the macOS results and
-the outstanding Windows and backend checks.
+See the [validation record](docs/validation.md) for the versions, platforms
+and test results for each build. Record new results against the exact
+artifact under test.
 
 Start from a working PyInstaller build without the extra hidden import. Keep
 its command, input files and expected application responses as a baseline.

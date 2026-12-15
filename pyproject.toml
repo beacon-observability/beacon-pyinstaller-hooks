@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "beacon-pyinstaller-hooks"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Opt-in PyInstaller hooks for Beacon and OpenTelemetry Python auto-instrumentation"
 requires-python = ">=3.10"
 # PEP 685 normalization lets the hook match instruments_any and instruments-any.
@@ -13,6 +13,11 @@ dependencies = ["packaging>=22.0"]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 readme = "README.md"
+
+[project.urls]
+Repository = "https://github.com/beacon-observability/beacon-pyinstaller-hooks"
+Issues = "https://github.com/beacon-observability/beacon-pyinstaller-hooks/issues"
+Changelog = "https://github.com/beacon-observability/beacon-pyinstaller-hooks/blob/main/CHANGELOG.md"
 
 [project.entry-points.pyinstaller40]
 hook-dirs = "beacon_pyinstaller_hooks:get_hook_dirs"

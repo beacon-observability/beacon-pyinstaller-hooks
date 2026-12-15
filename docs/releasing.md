@@ -8,10 +8,14 @@ commit or creating a tag does not start a release.
 
 In [GitHub Environments](https://github.com/beacon-observability/beacon-pyinstaller-hooks/settings/environments),
 create `pypi` before enabling releases. Under **Selected branches and tags**,
-allow only **Tag** `v*`. Add a Beacon maintainer or team as a required reviewer,
-enable **Prevent self-review** and disable administrator bypass. Use a separate
-reviewer and release initiator. Restrict creation, updates and deletion of
-release tags to maintainers with a repository ruleset.
+allow only **Tag** `v*`. Under **Required reviewers**, select the maintainer
+who approves releases. Leave **Prevent self-review** unchecked so that the
+same maintainer can start and approve a release. Disable administrator bypass
+and save the protection rules.
+
+To restrict who can create, update or delete release tags, configure a
+separate repository ruleset. The environment rule controls which tags can
+deploy to PyPI.
 
 In [Actions variables](https://github.com/beacon-observability/beacon-pyinstaller-hooks/settings/variables/actions),
 set the **repository variable** `BEACON_PYPI_RELEASE_ENABLED` to `false` until
@@ -42,10 +46,19 @@ is needed.
    [pyproject.toml](../pyproject.toml). Update the [changelog](../CHANGELOG.md)
    and both READMEs. Include the release workflow on the default branch and in
    the commit to be tagged.
-2. In **Actions → Publish to PyPI → Run workflow**, leave `publish` unchecked.
-   A rehearsal works on a branch with a development version and requires no
-   PyPI configuration. Inspect the wheel and source archive, including the
-   license, marker module, hooks and `pyinstaller40` entry point.
+2. In **Actions → Publish to PyPI → Run workflow**, choose the candidate
+   branch and leave `publish` unchecked. To rehearse from the current branch
+   with GitHub CLI, push the branch first and run the following command.
+
+   ```sh
+   gh workflow run release.yml --ref "$(git branch --show-current)" -f publish=false
+   ```
+
+   In the **Check distributions** run, verify that `build` and all four
+   compatibility jobs pass and that `publish` is skipped. Inspect the wheel
+   and source archive for the license, marker module, hooks and `pyinstaller40`
+   entry point. The rehearsal does not request a PyPI token or test the
+   publisher configuration.
 3. Record the [tested scope](validation.md), dependency sources and tool versions.
    The [integration scripts](../CONTRIBUTING.md#common-checks) rely on POSIX.
    Build and run the EXE on Windows before claiming Windows support. Verify
