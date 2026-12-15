@@ -8,16 +8,10 @@ Beacon loads instrumentors at runtime, so PyInstaller can miss them during stati
 
 ## Installation
 
-Install the hooks in the Python environment that runs PyInstaller (Python 3.10 or later). To install from a local checkout, run this command from its parent directory.
+Install the hooks in the Python environment that runs PyInstaller (Python 3.10 or later).
 
 ```sh
-python -m pip install ./beacon-pyinstaller-hooks
-```
-
-If you have the 0.1.0 wheel, install it from the directory containing the file instead.
-
-```sh
-python -m pip install ./beacon_pyinstaller_hooks-0.1.0-py3-none-any.whl
+pip install beacon-pyinstaller-hooks
 ```
 
 The package does not install or replace PyInstaller. Before building, install [Beacon and the instrumentors your application needs](https://beacon-observability.github.io/docs/zero-code/python) in the same environment. For [profiling](https://beacon-observability.github.io/docs/profiling/python), also install `beacon-profiling`.
@@ -42,12 +36,19 @@ In your [spec file](https://pyinstaller.org/en/stable/spec-files.html), append `
 
 Deploy the executable for `--onefile` or the entire output directory for `--onedir`. The target machine needs no separate installation of Beacon or the hooks.
 
-Run the executable directly without the `beacon` launcher. Set these environment variables before startup to select the Beacon distribution and configurator.
+The `beacon` launcher normally sets the following two variables automatically. When running a packaged executable directly, you can set them in the application's environment before startup to explicitly select Beacon.
 
 ```text
 OTEL_PYTHON_DISTRO=beacon
 OTEL_PYTHON_CONFIGURATOR=beacon
 ```
+
+| Variable | Purpose |
+| --- | --- |
+| `OTEL_PYTHON_DISTRO` | Selects the Beacon distribution, which supplies default exporters and an export protocol while preserving explicit settings. |
+| `OTEL_PYTHON_CONFIGURATOR` | Selects the Beacon configurator, which initializes the SDK, samplers and exporters from the `OTEL_*` environment variables. |
+
+Profiling is enabled separately through `OTEL_PROFILING_ENABLED`.
 
 Keep your existing `OTEL_*` environment variables for the service name, export protocol and endpoint. If you previously passed options to the `beacon` launcher, use the corresponding environment variables instead. For example, `--service_name device-collector` becomes `OTEL_SERVICE_NAME=device-collector`.
 

@@ -8,16 +8,10 @@ Beacon 在运行时加载插桩插件，PyInstaller 的静态分析可能遗漏�
 
 ## 安装
 
-请在运行 PyInstaller 的构建环境中安装扩展，要求 Python 3.10 及以上。从本地源码安装时，在仓库的上级目录执行以下命令。
+请在运行 PyInstaller 的构建环境中安装扩展，要求 Python 3.10 及以上。
 
 ```sh
-python -m pip install ./beacon-pyinstaller-hooks
-```
-
-如果已有 0.1.0 的 wheel 文件，也可以直接在文件所在目录安装。
-
-```sh
-python -m pip install ./beacon_pyinstaller_hooks-0.1.0-py3-none-any.whl
+pip install beacon-pyinstaller-hooks
 ```
 
 扩展不会安装或替换 PyInstaller。打包前，请在同一环境中安装 [Beacon 及应用所需的插桩插件](https://beacon-observability.github.io/docs/zh-Hans/zero-code/python)。如需 [Profiling](https://beacon-observability.github.io/docs/zh-Hans/profiling/python)，同时安装 `beacon-profiling`。
@@ -42,12 +36,19 @@ pyinstaller --onefile --hidden-import beacon_pyinstaller_bootstrap main.py
 
 使用 `--onefile` 时，部署生成的可执行文件。使用 `--onedir` 时，部署整个输出目录。目标机器无需另装 Beacon 或本扩展。
 
-打包后的程序可直接运行，无需使用 `beacon` 启动器。以下两个环境变量用于指定 Beacon 发行版和配置器，请在应用进程启动前设置。
+通过 `beacon` 命令启动应用时，启动器会自动设置以下两个变量。直接运行打包后的程序时，可在启动前显式设置它们，确保选择 Beacon。
 
 ```text
 OTEL_PYTHON_DISTRO=beacon
 OTEL_PYTHON_CONFIGURATOR=beacon
 ```
+
+| 环境变量 | 作用 |
+| --- | --- |
+| `OTEL_PYTHON_DISTRO` | 选择 Beacon 发行版，提供默认的导出器和上报协议，保留已有的显式配置。 |
+| `OTEL_PYTHON_CONFIGURATOR` | 选择 Beacon 配置器，根据 `OTEL_*` 环境变量初始化 SDK、采样器和导出器。 |
+
+Profiling 是否启用由 `OTEL_PROFILING_ENABLED` 控制。
 
 服务名、上报协议和地址可沿用已有的 `OTEL_*` 环境变量。如果原来通过 `beacon` 命令行参数配置采集，请改用对应的环境变量。例如，`--service_name device-collector` 对应 `OTEL_SERVICE_NAME=device-collector`。
 
