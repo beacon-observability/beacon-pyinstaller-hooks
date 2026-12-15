@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.1.1
+
+- Updated English and Chinese installation instructions to use the published
+  PyPI package.
+- Explained Beacon distribution and configurator selection when starting a
+  packaged executable, and the separate profiling setting.
+- Clarified that environment approval is optional for manual PyPI releases.
+
 ## 0.1.0
 
 - Added opt-in PyInstaller hooks for Beacon and OpenTelemetry Python
