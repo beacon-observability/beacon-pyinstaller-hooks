@@ -8,10 +8,11 @@ commit or creating a tag does not start a release.
 
 In [GitHub Environments](https://github.com/beacon-observability/beacon-pyinstaller-hooks/settings/environments),
 create `pypi` before enabling releases. Under **Selected branches and tags**,
-allow only **Tag** `v*`. Under **Required reviewers**, select the maintainer
-who approves releases. Leave **Prevent self-review** unchecked so that the
-same maintainer can start and approve a release. Disable administrator bypass
-and save the protection rules.
+allow only **Tag** `v*`. **Required reviewers** are optional. Without them,
+anyone with repository write access can manually trigger a release that meets
+the workflow conditions. If reviewers are configured, the publishing job also
+waits for their approval. Leave **Prevent self-review** unchecked if the same
+maintainer should start and approve a release. Save the environment settings.
 
 To restrict who can create, update or delete release tags, configure a
 separate repository ruleset. The environment rule controls which tags can
@@ -19,7 +20,7 @@ deploy to PyPI.
 
 In [Actions variables](https://github.com/beacon-observability/beacon-pyinstaller-hooks/settings/variables/actions),
 set the **repository variable** `BEACON_PYPI_RELEASE_ENABLED` to `false` until
-the publisher and approvals are ready. Only `true` enables publication.
+the publisher and environment settings are ready. Only `true` enables publication.
 An environment variable is unavailable to the build job.
 
 For the first release, a designated Beacon maintainer registers a
@@ -68,17 +69,18 @@ is needed.
 
 1. A maintainer tags the reviewed commit with `v` followed by the exact package
    version. Development and local versions are rejected. Enable the repository
-   variable above. For example, to publish version `0.1.0` from tag `v0.1.0`,
+   variable above. For example, to publish version `0.1.1` from tag `v0.1.1`,
    run the following from this repository with GitHub CLI.
 
    ```sh
-   gh workflow run release.yml --ref v0.1.0 -f publish=true
+   gh workflow run release.yml --ref v0.1.1 -f publish=true
    ```
 
 2. The workflow builds the wheel and source archive once, checks them with
    Twine and passes their artifact ID to the [compatibility matrix](../.github/workflows/ci.yml).
-   All four jobs must pass. The reviewer checks the tag, commit and SHA-256
-   digests in that run's summary before approving the `pypi` deployment.
+   All four jobs must pass. If required reviewers are configured, the reviewer
+   checks the tag, commit and SHA-256 digests in that run's summary before
+   approving the `pypi` deployment.
    The publishing job downloads the same files and verifies both digests.
 3. Reinstall the exact published version from PyPI in a fresh build environment
    and repeat a frozen application test. Include the checksums, compatibility
