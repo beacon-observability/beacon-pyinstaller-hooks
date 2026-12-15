@@ -1,6 +1,6 @@
 # Beacon PyInstaller Hooks
 
-[简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Apache 2.0](LICENSE)
+[简体中文](https://github.com/beacon-observability/beacon-pyinstaller-hooks/blob/main/README.zh-CN.md) · [Contributing](https://github.com/beacon-observability/beacon-pyinstaller-hooks/blob/main/CONTRIBUTING.md) · [Changelog](https://github.com/beacon-observability/beacon-pyinstaller-hooks/blob/main/CHANGELOG.md) · [Apache 2.0](https://github.com/beacon-observability/beacon-pyinstaller-hooks/blob/main/LICENSE)
 
 `beacon-pyinstaller-hooks` enables [Beacon](https://github.com/beacon-observability/beacon-python) auto-instrumentation in Python applications packaged with PyInstaller, without changes to application code.
 
@@ -8,10 +8,16 @@ Beacon loads instrumentors at runtime, so PyInstaller can miss them during stati
 
 ## Installation
 
-Use the Python environment that runs PyInstaller (Python 3.10 or later). The example below assumes a local checkout in `./beacon-pyinstaller-hooks`. You can also pass the path to the `.whl` file.
+Install the hooks in the Python environment that runs PyInstaller (Python 3.10 or later). To install from a local checkout, run this command from its parent directory.
 
 ```sh
 python -m pip install ./beacon-pyinstaller-hooks
+```
+
+If you have the 0.1.0 wheel, install it from the directory containing the file instead.
+
+```sh
+python -m pip install ./beacon_pyinstaller_hooks-0.1.0-py3-none-any.whl
 ```
 
 The package does not install or replace PyInstaller. Before building, install [Beacon and the instrumentors your application needs](https://beacon-observability.github.io/docs/zero-code/python) in the same environment. For [profiling](https://beacon-observability.github.io/docs/profiling/python), also install `beacon-profiling`.

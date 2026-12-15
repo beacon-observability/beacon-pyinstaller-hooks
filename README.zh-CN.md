@@ -8,10 +8,16 @@ Beacon 在运行时加载插桩插件，PyInstaller 的静态分析可能遗漏�
 
 ## 安装
 
-在应用的构建环境中安装扩展，要求 Python 3.10 及以上。`./beacon-pyinstaller-hooks` 指向本仓库的源码目录，也可替换为本地 `.whl` 文件的路径。
+请在运行 PyInstaller 的构建环境中安装扩展，要求 Python 3.10 及以上。从本地源码安装时，在仓库的上级目录执行以下命令。
 
 ```sh
 python -m pip install ./beacon-pyinstaller-hooks
+```
+
+如果已有 0.1.0 的 wheel 文件，也可以直接在文件所在目录安装。
+
+```sh
+python -m pip install ./beacon_pyinstaller_hooks-0.1.0-py3-none-any.whl
 ```
 
 扩展不会安装或替换 PyInstaller。打包前，请在同一环境中安装 [Beacon 及应用所需的插桩插件](https://beacon-observability.github.io/docs/zh-Hans/zero-code/python)。如需 [Profiling](https://beacon-observability.github.io/docs/zh-Hans/profiling/python)，同时安装 `beacon-profiling`。
