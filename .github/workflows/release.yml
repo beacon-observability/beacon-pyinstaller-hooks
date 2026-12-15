@@ -1,0 +1,124 @@
+name: Publish to PyPI
+run-name: ${{ inputs.publish && 'Publish to PyPI' || 'Check distributions' }} · ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the tested distributions to PyPI from a release tag
+        type: boolean
+        default: false
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pypi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      distribution_id: ${{ steps.upload.outputs.artifact-id }}
+      checksums: ${{ steps.build.outputs.checksums }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check package and publication target
+        id: target
+        env:
+          PUBLISH: ${{ toJSON(inputs.publish) }}
+          RELEASE_ENABLED: ${{ vars.BEACON_PYPI_RELEASE_ENABLED }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import tomllib
+          from pathlib import Path
+
+          project = tomllib.loads(Path("pyproject.toml").read_text())["project"]
+          if project["name"] != "beacon-pyinstaller-hooks":
+              raise SystemExit("Unexpected project name")
+          version = project["version"]
+          if os.environ["PUBLISH"] == "true":
+              if os.environ["GITHUB_REPOSITORY"] != "beacon-observability/beacon-pyinstaller-hooks":
+                  raise SystemExit("Only the upstream repository may publish")
+              if os.environ["RELEASE_ENABLED"] != "true":
+                  raise SystemExit("Set the repository variable BEACON_PYPI_RELEASE_ENABLED to true")
+              if ".dev" in version or "+" in version:
+                  raise SystemExit("Development and local versions cannot be published")
+              if os.environ["GITHUB_REF"] != f"refs/tags/v{version}":
+                  raise SystemExit(f"Run the workflow on tag v{version}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"version={version}", file=output)
+          PY
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.9.17"
+          enable-cache: false
+      - name: Build and check the wheel and source archive
+        id: build
+        env:
+          VERSION: ${{ steps.target.outputs.version }}
+        run: |
+          uv build --python 3.11.8
+          base="dist/beacon_pyinstaller_hooks-$VERSION"
+          files=("$base-py3-none-any.whl" "$base.tar.gz")
+          uvx --python 3.11.8 twine@7.0.0 check --strict "${files[@]}"
+          sha256sum "${files[@]}" > "$RUNNER_TEMP/SHA256SUMS"
+          {
+            echo 'checksums<<EOF'
+            cat "$RUNNER_TEMP/SHA256SUMS"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### $GITHUB_REF at $GITHUB_SHA"
+            echo '```'
+            cat "$RUNNER_TEMP/SHA256SUMS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: distributions-${{ github.run_attempt }}
+          path: |
+            dist/beacon_pyinstaller_hooks-${{ steps.target.outputs.version }}-py3-none-any.whl
+            dist/beacon_pyinstaller_hooks-${{ steps.target.outputs.version }}.tar.gz
+          if-no-files-found: error
+      - name: Require an artifact ID for compatibility tests
+        env:
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+        run: test -n "$ARTIFACT_ID"
+
+  verify:
+    needs: build
+    uses: ./.github/workflows/ci.yml
+    with:
+      distribution_id: ${{ needs.build.outputs.distribution_id }}
+
+  publish:
+    needs: [build, verify]
+    if: inputs.publish && startsWith(github.ref, 'refs/tags/v') && vars.BEACON_PYPI_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/beacon-pyinstaller-hooks/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.distribution_id }}
+          path: dist
+          digest-mismatch: error
+      - name: Verify the tested files before publishing
+        env:
+          CHECKSUMS: ${{ needs.build.outputs.checksums }}
+        run: sha256sum --check --strict - <<< "$CHECKSUMS"
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/

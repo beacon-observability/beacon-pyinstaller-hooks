@@ -5,6 +5,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      distribution_id:
+        description: Artifact ID of the wheel and source archive from the release build
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -38,9 +44,18 @@ jobs:
           test "$(.venv/bin/pyinstaller --version)" = "${{ matrix.pyi }}"
           sha256sum .venv/bin/pyinstaller > "$RUNNER_TEMP/pyinstaller.sha256"
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-      - name: Build and install the selected artifact
+      - name: Build distributions for ordinary CI
+        if: inputs.distribution_id == ''
+        run: uv build --python .venv/bin/python
+      - name: Download the release distributions
+        if: inputs.distribution_id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ inputs.distribution_id }}
+          path: dist
+          digest-mismatch: error
+      - name: Install and check the selected artifact
         run: |
-          uv build --python .venv/bin/python
           sha256sum dist/*.whl dist/*.tar.gz
           uv pip install dist/*.${{ matrix.artifact }}
           uv pip check

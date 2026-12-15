@@ -1,38 +1,76 @@
 # Release checklist
 
-This package has its own release schedule. Maintainers approve the release and
-control publishing access. A local development build does not establish a public
-release.
+Maintainers control releases through the manual [Publish to PyPI workflow](../.github/workflows/release.yml).
+The default run builds and tests distributions without publishing. Pushing a
+commit or creating a tag does not start a release.
+
+## One-time setup
+
+In [GitHub Environments](https://github.com/beacon-observability/beacon-pyinstaller-hooks/settings/environments),
+create `pypi` before enabling releases. Under **Selected branches and tags**,
+allow only **Tag** `v*`. Add a Beacon maintainer or team as a required reviewer,
+enable **Prevent self-review** and disable administrator bypass. Use a separate
+reviewer and release initiator. Restrict creation, updates and deletion of
+release tags to maintainers with a repository ruleset.
+
+In [Actions variables](https://github.com/beacon-observability/beacon-pyinstaller-hooks/settings/variables/actions),
+set the **repository variable** `BEACON_PYPI_RELEASE_ENABLED` to `false` until
+the publisher and approvals are ready. Only `true` enables publication.
+An environment variable is unavailable to the build job.
+
+For the first release, a designated Beacon maintainer registers a
+[pending GitHub publisher](https://pypi.org/manage/account/publishing/) on PyPI.
+Use the following values exactly.
+
+| PyPI field | Value |
+| --- | --- |
+| PyPI Project Name | `beacon-pyinstaller-hooks` |
+| Owner | `beacon-observability` |
+| Repository name | `beacon-pyinstaller-hooks` |
+| Workflow name | `release.yml` |
+| Environment name | `pypi` |
+
+Use the workflow filename only. The first successful upload creates the project.
+A [pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+does not reserve its name. Confirm the project ownership with the team.
+Only the publishing job requests an OIDC token. No PyPI password or API token
+is needed.
 
 ## Prepare the candidate
 
-1. Confirm the distribution name, publication channel, ownership and publishing
-   permissions. Once the repository is public, add its verified repository
-   and issue tracker URLs to `[project.urls]`. Keep publishing credentials
-   separate from pull request jobs.
-2. Set the intended version in [pyproject.toml](../pyproject.toml), update the
-   [changelog](../CHANGELOG.md) and check both READMEs. Record the reviewed
-   commit, dependency sources, resolved versions and build tool versions.
-3. From a clean checkout of that commit with an empty `dist/` directory, run
-   `uv build`. Record the filenames and SHA-256 digests of the source archive
-   and wheel. Check their version, metadata, license, marker module, hook files
-   and `pyinstaller40` entry point.
+1. Set the version and verify the repository and issue links in
+   [pyproject.toml](../pyproject.toml). Update the [changelog](../CHANGELOG.md)
+   and both READMEs. Include the release workflow on the default branch and in
+   the commit to be tagged.
+2. In **Actions → Publish to PyPI → Run workflow**, leave `publish` unchecked.
+   A rehearsal works on a branch with a development version and requires no
+   PyPI configuration. Inspect the wheel and source archive, including the
+   license, marker module, hooks and `pyinstaller40` entry point.
+3. Record the [tested scope](validation.md), dependency sources and tool versions.
+   The [integration scripts](../CONTRIBUTING.md#common-checks) rely on POSIX.
+   Build and run the EXE on Windows before claiming Windows support. Verify
+   the receiver, protocol and stored data before making ingestion claims.
 
-## Validate and publish
+## Publish a reviewed tag
 
-1. Install each candidate artifact in a fresh environment with the target
-   PyInstaller already installed. In the [common checks](../CONTRIBUTING.md#common-checks),
-   replace the local project argument `.` with the exact artifact path. Run
-   `uv pip check` and verify that the PyInstaller version is unchanged.
-2. Run the relevant suites and record the [tested scope](validation.md). Test
-   Windows executables on Windows before claiming Windows support. For any
-   ingestion claim, verify the actual receiver version, protocol and stored data.
-3. After approval, tag the tested commit and publish the exact files whose
-   digests passed verification. Include checksums, compatibility limits and
-   rollback steps in the release notes. Keep published tags and files immutable.
-4. Reinstall from the public channel in a clean environment, verify the
-   downloaded files and repeat a frozen application test. Once confirmed,
-   link the versioned instructions and release from [Beacon Docs](https://github.com/beacon-observability/docs).
+1. A maintainer tags the reviewed commit with `v` followed by the exact package
+   version. Development and local versions are rejected. Enable the repository
+   variable above. For example, to publish version `0.1.0` from tag `v0.1.0`,
+   run the following from this repository with GitHub CLI.
+
+   ```sh
+   gh workflow run release.yml --ref v0.1.0 -f publish=true
+   ```
+
+2. The workflow builds the wheel and source archive once, checks them with
+   Twine and passes their artifact ID to the [compatibility matrix](../.github/workflows/ci.yml).
+   All four jobs must pass. The reviewer checks the tag, commit and SHA-256
+   digests in that run's summary before approving the `pypi` deployment.
+   The publishing job downloads the same files and verifies both digests.
+3. Reinstall the exact published version from PyPI in a fresh build environment
+   and repeat a frozen application test. Include the checksums, compatibility
+   limits and rollback steps in release notes. Keep tags and files immutable.
+   Link the verified release from [Beacon Docs](https://github.com/beacon-observability/docs).
 
 ## Roll back
 
